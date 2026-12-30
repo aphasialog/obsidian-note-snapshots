@@ -13,24 +13,22 @@ Built around one idea: **keep a meaningful snapshot history**.
 
 ## Features
 
-- **Full control over snapshots.** Create or delete a snapshot whenever you want.
-  The plugin never decides on your behalf — there's no background autosave or cleanup.
-- **Navigating snapshot history freely.** Restoring never forces a new snapshot
-  (unsaved work is flagged for your decision), so the history stays short enough to
-  read at a glance no matter how often you switch between snapshots.
-- **A snapshot keeps the note's attachments.** A restore can bring the whole note
-  back, even an attachment that's since gone missing or been changed in place.
-- **Locking** protects a snapshot against deletion.
-- **Diffs** against the current note or the previous snapshot.
-- **Snapshots are plain files in the vault.** They sync with whatever already syncs the
-  vault, and are greppable and recoverable by hand.
-
-Folder-wide snapshot and restore are out of scope by design (see
-[Out of scope](#out-of-scope)).
+- **Full control.** Snapshots are created and deleted only when you choose. There is no
+  background autosave or cleanup.
+- **A short history.** Restoring never forces a new snapshot, so the history stays easy to
+  read however often you switch. If you have unsaved work, you decide what happens to it.
+- **Attachments included.** A restore can bring back the whole note, even an attachment
+  that has since gone missing or been changed in place.
+- **Locking.** A locked snapshot can't be deleted until you unlock it.
+- **Diffs.** Compare a snapshot with the current note or with the previous snapshot.
+- **Plain files in the vault.** Snapshots sync with whatever already syncs the vault. You
+  can search them and recover them by hand.
 
 ![Snapshot history sidebar in light and dark mode](combined_preview.png)
 
 ## Installation
+
+Requires Obsidian 1.5.0 or newer, on desktop or mobile.
 
 ### From within Obsidian
 
@@ -39,233 +37,207 @@ In **Settings → Community plugins → Browse**, search for **Note Snapshots**,
 
 ### Manual
 
-Build the plugin and copy it into your vault:
+1. Build the plugin (see [Development](#development) for the required tools):
 
-```bash
-pnpm install
-pnpm build
-```
+   ```bash
+   pnpm install
+   pnpm build
+   ```
 
-This writes `dist/`. Copy it to `<vault>/.obsidian/plugins/note-snapshots/`, then
-enable **Note Snapshots** under **Settings → Community plugins**.
-
-Requires Obsidian 1.5.0 or newer. Works on desktop and mobile — see the mobile
-picture-refresh lag under [Limitations](#limitations).
+2. Copy the contents of `dist/` to `<vault>/.obsidian/plugins/note-snapshots/`.
+3. Enable **Note Snapshots** under **Settings → Community plugins**.
 
 ## Usage
 
-Open the sidebar from the ribbon's history icon (_Snapshot history_), or run
-**Open snapshot history** from the command palette.
+Open the sidebar with the history icon in the ribbon (_Snapshot history_). The top shows
+whether the note matches a snapshot, has unsaved work, or isn't tracked yet. The note's
+snapshots are listed below:
 
-| Command                                   | Description                                                                                             |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Save a named snapshot of the current note | Prompts for a name (optionally prefilled) and a note, then snapshots                                    |
-| Save a snapshot of the current note       | Snapshots without prompting                                                                             |
-| Open snapshot history                     | Opens the sidebar                                                                                       |
-| Clean up history of deleted notes         | Permanently removes orphaned histories older than the configured window (run manually; never automatic) |
+- **Click** a snapshot to compare it with the current note.
+- **Double-click** a snapshot to restore it.
+- **Open its `⋮` menu** for everything else. The `⋮` menu at the top is for the whole note.
 
-The sidebar shows whether the note matches a saved snapshot, has unsaved changes, or
-is untracked. Each row shows one snapshot's details and has a `⋮` menu of actions for
-it; the header's `⋮` menu holds the note-wide ones. Click a row to diff it against the
-current note, or double-click it to restore that snapshot.
+You can also use the command palette:
+
+| Command                                   | Description                                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Save a named snapshot of the current note | Asks for a name and a message, then saves a snapshot                                           |
+| Save a snapshot of the current note       | Saves a snapshot right away                                                                    |
+| Open snapshot history                     | Opens the sidebar                                                                              |
+| Clean up history of deleted notes         | Permanently removes old histories of deleted notes. You set the age in [Settings](#settings). |
 
 ## Settings
 
-| Setting                            | Default                                          | Notes                                                                                                                                    |
-| ---------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Snapshot store folder              | `.note-snapshots`                                | Vault-relative. Changing it doesn't move existing history.                                                                               |
-| Keep history of deleted notes      | 30 days                                          | Age an orphaned history must reach before _Clean up_ removes it. `0` keeps it indefinitely. Cleanup is always manual.                    |
-| Suggested name for new snapshots   | none                                             | Prefills the name prompt: date, datetime, or a custom template.                                                                          |
-| Confirm before restoring           | only when a restore would overwrite unsaved work | `Always` / `Only when a restore would overwrite unsaved work` / `Never`. Attachments modified-in-place are also considered unsaved work. |
-| Confirm before deleting a snapshot | on                                               |                                                                                                                                          |
-
-## Development
-
-The codebase started largely vibe-coded with Claude;
-[docs/implementation-plan.md](docs/implementation-plan.md) records the design
-rationale and where the initial output was simplified and hardened during review.
-
-Requires Node ≥ 20.19.6 and pnpm 10.25.0 (both provided by the dev container).
-
-In VS Code, the dev container also installs the Claude Code extension, which is the
-maintainer's personal preference. The project doesn't need it. To leave it out, remove
-`anthropic.claude-code` from
-[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) before building the
-container.
-
-```bash
-pnpm install
-pnpm dev         # rebuild on change
-pnpm build       # tsc + esbuild production bundle
-pnpm typecheck   # tsc over src and test
-pnpm test        # core checks against an in-memory vault
-```
-
-`pnpm test` runs the core against a stubbed `obsidian` module and an in-memory
-vault, so the invariants above — the no-growth property, copy-vs-move
-discrimination, attachment recovery — are checked without launching Obsidian.
-
-Build output folder: `OBSIDIAN_PLUGIN_DIR` if set, else
-`<OBSIDIAN_VAULT>/.obsidian/plugins/note-snapshots/`, else `dist/` (flat — the
-location Obsidian's community-plugin build verification expects; the installed cases
-above use the `id` from `manifest.json` instead). Pair `OBSIDIAN_VAULT` with `pnpm dev`
-for a rebuild-into-vault loop; see
-[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json).
+| Setting                            | Default                                            | Notes                                                                                                                                             |
+| ---------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Snapshot store folder              | `.note-snapshots`                                  | Relative to the vault. Changing it doesn't move existing history.                                                                                 |
+| Keep history of deleted notes      | 30 days                                            | How old a deleted note's history must be before a cleanup can remove it. `0` keeps it indefinitely.                                               |
+| Suggested name for new snapshots   | `"No suggestion"`                                  | Prefills the name prompt with the date, the date and time, or a custom template.                                                                  |
+| Large attachment threshold (MB)    | 25                                                 | Attachments this size or larger are checked for changes by size alone. Lower it to catch more edits, at the cost of speed. `0` always checks content. |
+| Confirm before restoring           | `"Only when a restore will overwrite unsaved work"` | The other choices are `"Always"` and `"Never"`. See [How a snapshot is restored](#how-a-snapshot-is-restored).                                    |
+| Confirm before deleting a snapshot | on                                                 |                                                                                                                                                   |
 
 ## How it works
 
 ### Storage
 
-Snapshots are plain files in the vault — syncable, greppable, recoverable by hand:
+Everything lives in the snapshot store folder:
 
 ```
 .note-snapshots/
-  central.json               # note index: id → path, for rename tracking and orphan cleanup
+  central.json               # index of notes: id → path
   <noteId>/
-    manifest.json            # this note's snapshot pointer and per-snapshot metadata
+    manifest.json            # this note's snapshot pointer and snapshot details
     <snapshotId>.md          # snapshot content, uncompressed
-    attachments/<hash>.bin   # embedded attachments, deduplicated by content hash
+    attachments/<hash>.bin   # embedded attachments, one copy per distinct content
 ```
 
-A note's `noteId` is a `ns-id` key written into its frontmatter on the first snapshot.
-Identity is resolved by that id, not by path, so renaming `A.md` to `B.md` keeps the
-history intact. The `path` recorded in `central.json` is separate bookkeeping: it's
-repaired lazily as the note moves, and used to find a deleted note's history so it
-can be marked orphaned for cleanup.
-
-A note's **snapshot pointer** marks which snapshot its working file currently
-matches, or none. The **`V1`, `V2`, …** labels in the sidebar are display only —
-sorted by capture time.
+- **Note id.** The first snapshot adds an `ns-id` key to the note's frontmatter. The plugin
+  finds the history by this id, so you can rename or move the note freely.
+- **Recorded path.** `central.json` also stores each note's path. The plugin uses it to find
+  the history of a deleted note, so that it can be cleaned up.
+- **Snapshot pointer.** This marks which snapshot the note currently matches, if any.
+- **`V1`, `V2`, … labels.** These number the snapshots from oldest to newest. They are for
+  display only.
 
 ### How unsaved work is detected
 
-"Unsaved work" means the note text or any embedded attachment is not in stored snapshots.
+A note has unsaved work when its text or any embedded attachment isn't in a stored
+snapshot.
 
-- **Attachment content matters.** One modified in place is treated as unsaved work as well.
-- **Path is not considered at all.** Renaming or moving the note does not make it count as unsaved work.
+- **Attachments count.** An attachment modified in place is unsaved work, even if the text
+  hasn't changed.
+- **Paths don't count.** Renaming or moving the note isn't unsaved work.
 
-This is only for flagging. You can always save a snapshot.
+This check only flags unsaved work. You can save a snapshot at any time.
 
 ### How a snapshot is restored
 
-Restoring writes the stored content back and moves the snapshot pointer to the target
-snapshot. No new snapshot is created, so flipping between snapshots never grows the
-history.
+Restoring brings back the snapshot's text and attachments. The note keeps its current name
+and folder, and the snapshot pointer moves to the restored snapshot.
 
-When the note has unsaved changes, restoring asks first: **Snapshot & restore** (the
-default) captures that work as a snapshot so it stays recoverable, while **Restore
-only** discards it and checks the snapshot out straight away.
+What happens to an attachment depends on its state in the vault:
 
-Only the content is restored; the note's name and folder are left alone.
+- **Missing:** it is recreated from the snapshot.
+- **Unchanged:** it is left alone.
+- **Changed in place:** the plugin asks before replacing it.
 
-Embedded attachments in the target snapshot are reconciled alongside the text:
+The plugin also asks when the note has unsaved work. You then get one of these prompts:
 
-- **Missing** — the target snapshot's attachment isn't in the vault anymore —
-  recreated from the backup.
-- **Unchanged** — the vault's attachment still matches the target snapshot's — left alone.
-- **Changed in place** — an attachment still sits at the path but differs from the target
-  snapshot's copy — the plugin asks for your decision:
-  - ✅ already captured in snapshot history:
-    - **Restore & replace attachments** (default) — overwrites it.
-    - **Restore text only** — leaves it as is.
-  - ⚠️ not captured anywhere:
-    - **Snapshot & restore** (default) — backs up the current note and its attachments as a new
-      snapshot, then overwrites.
-    - **Restore only** — skips the backup and overwrites it anyway.
+| Current note                                       | Default choice                                                                            | Other choice                                                  |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| ⚠️ Has unsaved work                                | `"Snapshot & restore"` saves the note and its attachments as a new snapshot, then restores | `"Restore only"` discards the unsaved work and restores       |
+| ✅ Fully saved, but an attachment would be replaced | `"Restore & replace attachments"` restores everything                                     | `"Restore text only"` leaves the changed attachments as they are |
 
-The plugin works on a per-note basis, so take care if the attachment is shared with
-another note (see [Limitations](#limitations)).
-
-Whether a still-present attachment has changed is checked by size, then by hash if below
-the "Large attachment threshold" setting (25 MB by default), so a large attachment can be
-mistakenly judged unchanged (see
-[When attachment recovery falls short](#when-attachment-recovery-falls-short)). Lower the
-threshold if that risk matters more to you than the cost of hashing large files, or set
-it to 0 to always hash regardless of size.
-
-Setting "Confirm before restoring" to `Never` skips this prompt: the restore proceeds
-immediately, still recreating any missing attachment but leaving a changed-in-place one
-untouched for safety.
+To skip these prompts, set `"Confirm before restoring"` to `"Never"`. Missing attachments are
+still recreated, but changed ones are left alone for safety.
 
 ### When attachment recovery falls short
 
-Attachment recovery is **best-effort**. Two questions about what you did cover where it
-can miss.
+Attachment recovery is **best-effort**. Two questions cover the cases it can miss.
 
-**1. Did you move the note to another folder since the snapshot?**
+**Q1. Did you move the note to another folder since the snapshot?**
 
-If not, every embed resolves — the attachment comes back exactly where it was. If you
-did, whether it still resolves depends on the link style:
+If not, every attachment comes back exactly where it was.
 
-- ✅ **Wikilink** — `![[image.png]]`:
-  - Obsidian resolves it by filename, so it always works.
-- ✅ **Relative link to an attachment beside or below the note** — `![](image.png)`,
-  `![](attachments/image.png)`:
-  - the attachment moves with the note.
-- ✅ **Absolute link into the vault folder or a fixed attachments folder** —
-  `![](/assets/image.png)`:
-  - the attachment keeps its recorded path, which is where the link points.
-  - the one gap: if the note was in the vault root when the snapshot was captured,
-    every fixed path counted as under its folder too — so once the note moves, the
-    attachment relocates with it anyway, and the link breaks.
-- ❌ **Anything else** — including a relative link that points outside the note's
-  folder (`![](../assets/image.png)`):
-  - move the attachment or fix the link.
+If you did, where a missing attachment is recreated depends on where it was:
 
-This is because restore never rewrites embed links, so a recreated attachment only
-resolves where its link already points. The plugin decides where to place an
-attachment purely by comparing recorded paths from the snapshot:
+- **In the note's folder or below it:** it goes to the same place under the note's new
+  folder.
+- **Anywhere else:** it goes back to its original path.
 
-- If the attachment is at or below the note's own folder, it moves with the note.
-- Otherwise, it stays at its recorded path.
+Restoring never rewrites links, so whether a link still works depends on its style:
 
-**2. Did you modify the attachment in place (same name, different content)?**
+- ✅ **Wikilink**, such as `![[image.png]]`: always works, because Obsidian finds the file
+  by name.
+- ✅ **Relative link to a file beside or below the note**, such as `![](image.png)` or
+  `![](attachments/image.png)`: works, because the attachment moves with the note.
+- ✅ **Absolute link to a fixed folder**, such as `![](/assets/image.png)`: works, because
+  the attachment goes back to that folder.
+- ❌ **Anything else**, such as `![](../assets/image.png)`, which points outside the note's
+  folder: may break. Move the attachment or fix the link.
 
-Almost always fine: restore notices the change and asks before touching the attachment.
+An absolute link also breaks if the note was in the vault root when the snapshot was saved.
+Every folder is below the root, so the attachment moves with the note.
 
-The one exception is an edit to an attachment at or above the "Large attachment
-threshold" setting (25 MB by default) that leaves it the exact same size — restore
-checks by size alone, takes it for unchanged, and leaves it.
+**Q2. Did you modify the attachment in place (same name, different content)?**
+
+This is almost always fine. The plugin notices the change and asks before replacing the
+attachment.
+
+It's only a concern when a large attachment is exactly the same size after the edit. The
+plugin then assumes it is unchanged and leaves the edited version in place. "Large" is set by
+`"Large attachment threshold (MB)"` in [Settings](#settings).
 
 ## Limitations
 
-- **Identity lives in a frontmatter field.** A note's history is linked through the
-  `ns-id` key in its frontmatter. Strip or clear that field — a "clear frontmatter"
-  command, a format conversion, manual editing — and the note silently detaches from
-  its history; the next snapshot just starts a new one, with no error.
-- **A shared attachment can surprise another note.** Restore only considers the note
-  being restored, so overwriting a shared attachment can unexpectedly change what
-  another note embedding it sees too. Keep each attachment to a single note if you can.
-- **Attachment recovery is best-effort.** A note moved since the snapshot, or a
-  same-size edit to a large attachment, can leave a stale or missing attachment
-  behind. See [When attachment recovery falls short](#when-attachment-recovery-falls-short)
-  for exactly when.
-- **On mobile, a restored picture can keep showing the old version.** The restore
-  itself is correct — this is a display lag. Obsidian mobile's resource URLs don't
-  change when a file's content does (unlike desktop, where the URL carries the file's
-  modified time), so the webview keeps serving the cached image until the app is fully
-  closed and reopened. This is an
-  [Obsidian mobile limitation](https://forum.obsidian.md/t/cache-not-updated-after-image-modification/83112),
-  not something the plugin can fix from within a note.
+- **A note loses its history if its `ns-id` key is removed.** A "clear frontmatter" command,
+  a format conversion, or a manual edit can do this. There is no error, and the next snapshot
+  starts a new history.
+- **Replacing a shared attachment affects every note that embeds it.** A restore only
+  considers the note being restored. Keep each attachment to a single note if you can.
+- **Attachment recovery is best-effort.** Moving a note, or editing a large attachment
+  without changing its size, can leave an attachment missing or out of date. See
+  [When attachment recovery falls short](#when-attachment-recovery-falls-short).
+- **On mobile, a restored picture can keep showing the old version.** The file itself is
+  correct. To see it, fully close and reopen the app. Obsidian mobile caches images by URL,
+  and the URL stays the same when the file changes. The plugin can't fix this
+  [Obsidian mobile limitation](https://forum.obsidian.md/t/cache-not-updated-after-image-modification/83112).
 
 ## Out of scope
 
-- **A snapshot is about one note and its embedded attachments.** Links to other
-  notes (`[[Other note]]`) and embeds of other notes (`![[Other note]]`) are stored
-  as plain text; the plugin never snapshots, restores, or otherwise touches the
-  notes they point at. Version-controlling complex relationships between notes and
-  attachments is out of scope. If you need whole-vault, commit-style history across
-  many files at once, use [obsidian-git](https://github.com/Vinzent03/obsidian-git)
-  instead — or alongside this plugin, for the coarse-grained layer.
+- **Linked and embedded notes.** A snapshot covers one note and its embedded attachments.
+  Links to other notes (`[[Other note]]`) and embeds of them (`![[Other note]]`) are saved
+  as plain text. The notes they point to are never touched.
+- **Whole-vault history.** For commit-style history across many files, use
+  [obsidian-git](https://github.com/Vinzent03/obsidian-git), either instead of this plugin or
+  alongside it.
+- **Folder snapshots.** Each note has its own history, so a folder snapshot could only be a
+  batch of separate note snapshots:
+  - One click would add a snapshot to every note, with no matching bulk undo.
+  - A shared label would lose its meaning as notes are added and restored separately.
+  - Restoring the folder has no clear answer for notes created since.
 
-- **No folder operations, by design.** A folder-wide snapshot could
-  only ever be a batch over independent per-file histories:
-  - One click would write a snapshot into every file, with no matching bulk undo.
-  - A shared "folder snapshot" label means nothing across histories that diverge as
-    files are added and reverted.
-  - "Restore the folder" has no honest answer for files created since.
+## Development
 
-  Snapshot the files you care about, one history each.
+Requires Node ≥ 20.19.6 and pnpm 10.25.0. The dev container provides both.
+
+```bash
+pnpm install
+pnpm dev         # rebuild on change
+pnpm build       # type-check, then build the production bundle
+pnpm typecheck   # type-check src and test
+pnpm test        # test the core logic against an in-memory vault
+```
+
+`pnpm test` runs without launching Obsidian. It checks that restoring doesn't grow the
+history, that copied and moved notes are told apart, and that attachments are recovered.
+
+### Build output
+
+The build goes to the first of these that applies:
+
+1. `OBSIDIAN_PLUGIN_DIR`, if set.
+2. `<OBSIDIAN_VAULT>/.obsidian/plugins/note-snapshots/`, if `OBSIDIAN_VAULT` is set. Use
+   this with `pnpm dev` to rebuild straight into a vault.
+3. `dist/`, where Obsidian's community-plugin build verification expects it.
+
+In the dev container, set these variables in
+[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json).
+
+### Claude Code extension
+
+In VS Code, the dev container also installs the Claude Code extension. This is the
+maintainer's personal preference, and the project doesn't need it. To leave it out, remove
+`anthropic.claude-code` from
+[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) before building the
+container.
+
+### Design
+
+The codebase started largely vibe-coded with Claude.
+[docs/implementation-plan.md](docs/implementation-plan.md) records the design rationale and
+where the initial output was simplified and hardened during review.
 
 ## License
 
