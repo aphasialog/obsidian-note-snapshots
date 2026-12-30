@@ -4,28 +4,28 @@
 	"name": "Note Snapshots Plugin",
 	// Node 22 LTS satisfies the toolchain requirement of node >=20.19.6.
 	"image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
-
 	"features": {
 		"ghcr.io/devcontainers/features/github-cli:1": {}
 	},
-
 	// pnpm's content-addressable store lives in a named volume so installs survive rebuilds.
 	"mounts": [
 		"source=ovc-pnpm-store,target=/home/node/.local/share/pnpm/store,type=volume"
 	],
-
 	"onCreateCommand": "sudo chown -R node:node /home/node/.local/share/pnpm",
 	"postCreateCommand": ".devcontainer/post-create.sh",
-
 	"customizations": {
 		"vscode": {
 			"extensions": [
+				// Maintainer's personal preference, not needed to build or test the plugin.
+				// Remove this line if you don't want Claude Code installed in your container.
+				"anthropic.claude-code",
 				"dbaeumer.vscode-eslint",
 				"esbenp.prettier-vscode",
 				"editorconfig.editorconfig",
 				"eamodio.gitlens"
 			],
 			"settings": {
+				"telemetry.telemetryLevel": "off",
 				"typescript.tsdk": "node_modules/typescript/lib",
 				"typescript.enablePromptUseWorkspaceTsdk": true,
 				"editor.formatOnSave": true,
@@ -34,7 +34,13 @@
 			}
 		}
 	},
-
+	"containerEnv": {
+		// Disable Claude Code's non-essential network traffic.
+		"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+		// Disable Claude Code's own memory, which is lost with the container. Lasting
+		// preferences belong in this repo's agent config instead.
+		"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
+	},
 	"remoteEnv": {
 		"PNPM_HOME": "/home/node/.local/share/pnpm",
 		"PATH": "/home/node/.local/share/pnpm:${containerEnv:PATH}",
@@ -45,6 +51,5 @@
 		"OBSIDIAN_VAULT": "",
 		"OBSIDIAN_PLUGIN_DIR": ""
 	},
-
 	"remoteUser": "node"
 }

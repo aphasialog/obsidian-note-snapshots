@@ -87,6 +87,12 @@ rationale and where the initial output was simplified and hardened during review
 
 Requires Node ≥ 20.19.6 and pnpm 10.25.0 (both provided by the dev container).
 
+In VS Code, the dev container also installs the Claude Code extension, which is the
+maintainer's personal preference. The project doesn't need it. To leave it out, remove
+`anthropic.claude-code` from
+[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) before building the
+container.
+
 ```bash
 pnpm install
 pnpm dev         # rebuild on change
